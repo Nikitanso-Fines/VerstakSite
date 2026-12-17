@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Verstak.ru — Сезон II: Выход из симуляции</title>
+    <link rel="stylesheet" href="/static/theme3d.css">
+</head>
+<body>
+<canvas id="bgCanvas3d"></canvas>
+<div class="rift-overlay"></div>
+
+<header>
+    <div class="brand">
+        <div class="brand-logo">V</div>
+        <h1>VERSTAK.RU</h1>
+        <span class="season-pill">СЕЗОН II: ВЫХОД ИЗ СИМУЛЯЦИИ</span>
+    </div>
+    <nav id="mainNav"></nav>
+</header>
+
+<div class="hero-banner">
+    <div class="hero-inner">
+        <div>
+            <span style="color: var(--rift-cyan); font-size: 11px; font-weight: 800; letter-spacing: 1.4px; text-shadow: 0 0 10px rgba(0,240,255,0.5);">РАЗЛОМ СИМУЛЯЦИИ И РЕАЛЬНОСТИ • 1.20.1 FABRIC</span>
+            <h2>За пределами сломанного барьера начинается новый мир</h2>
+            <p class="muted" style="margin-bottom:0;">Древние руины, жаркие пустоши, уникальные расы и кастомные механики. Подайте анкету во вкладке «Заявки», чтобы пройти сквозь разлом.</p>
+        </div>
+        <div id="heroUserBox"></div>
+    </div>
+</div>
+
+<div class="container">
+    <section id="sec-login" class="view-section">
+        <div class="grid-2">
+            <div class="card" id="loginFormCard">
+                <h2>Вход в аккаунт</h2>
+                <p class="muted">Если у вас ещё нет аккаунта, создайте его одновременно с подачей анкеты во вкладке <strong>«Заявки»</strong>.</p>
+                <input id="logUser" type="text" placeholder="Никнейм или электронная почта">
+                <input id="logPass" type="password" placeholder="Пароль">
+                <button class="btn" style="width:100%;" onclick="doLogin()">Войти на сайт</button>
+                <div id="loginStatus" class="status-msg"></div>
+            </div>
+
+            <div class="card">
+                <h2>Скин персонажа (.PNG)</h2>
+                <p class="muted">Скин, загруженный здесь, автоматически передаётся в лаунчер Verstak.ru и отображается в вашей 3D-модели.</p>
+                <div id="skinGuestNotice" class="item-box">
+                    <p class="muted" style="margin:0;">Войдите в свой аккаунт, чтобы загрузить скин (64x64 или 64x32).</p>
+                </div>
+                <div id="skinUploadBox" class="hidden">
+                    <input id="skinFile" type="file" accept="image/png">
+                    <button class="btn" style="width:100%;" onclick="uploadSkin()">Обновить скин на сервере</button>
+                    <div id="skinStatus" class="status-msg"></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <section id="sec-members" class="view-section hidden">
+        <div class="card">
+            <h2>Участники проекта Verstak.ru</h2>
+            <p class="muted">Все зарегистрированные пользователи и игроки сервера.</p>
+            <div id="membersList" class="grid-3"></div>
+        </div>
+    </section>
+
+    <section id="sec-applications" class="view-section hidden">
+        <div class="card" id="applyRegisterCard">
+            <h2>Регистрация и подача анкеты</h2>
+            <p class="muted">Заполните данные аккаунта и анкету персонажа. После отправки вам присваивается роль <strong>«Участник»</strong>, а после одобрения администрацией — роль <strong>«Игрок»</strong> и доступ ко всем разделам и лаунчеру. (Обязательна почта, 1 аккаунт на 1 IP).</p>
+            <div class="grid-2">
+                <div>
+                    <input id="regUser" type="text" placeholder="Игровой никнейм (3-20 символов)">
+                    <input id="regEmail" type="email" placeholder="Электронная почта (обязательно)">
+                    <input id="regPass" type="password" placeholder="Придумайте пароль">
+                    <input id="appAge" type="text" placeholder="Ваш возраст">
+                </div>
+                <div>
+                    <input id="appDiscord" type="text" placeholder="Discord или Telegram для связи">
+                    <input id="appExp" type="text" placeholder="Опыт игры на RP / приватных серверах">
+                    <textarea id="appStory" rows="4" placeholder="Краткая квента / история персонажа для Сезона II"></textarea>
+                </div>
+            </div>
+            <button class="btn btn-gold" onclick="submitApplicationRegister()">Зарегистрироваться и отправить заявку</button>
+            <div id="appStatus" class="status-msg"></div>
+        </div>
+
+        <div class="card" id="myAppsCard">
+            <h2>Статус вашей анкеты</h2>
+            <p class="muted">Здесь отображается результат проверки вашей заявки администрацией.</p>
+            <div id="myApplicationsList"></div>
+        </div>
+    </section>
+
+    <section id="sec-forum" class="view-section hidden">
+        <div class="card">
+            <h2>Общий форум игроков</h2>
+            <p class="muted">Создавайте темы для обсуждения — их видят и могут комментировать все игроки проекта.</p>
+            <input id="forumTitle" type="text" placeholder="Название темы">
+            <textarea id="forumBody" rows="3" placeholder="Описание темы или вопроса..."></textarea>
+            <button class="btn" onclick="createForumPost()">Создать тему на форуме</button>
+        </div>
+        <div id="forumList" class="grid-2"></div>
+    </section>
+
+    <section id="sec-support" class="view-section hidden">
+        <div class="card">
+            <h2>Техническая помощь</h2>
+            <p class="muted">Создайте приватное обращение с названием и описанием проблемы. Переписку внутри видят <strong>только вы, Тех. админ и Создатель</strong>.</p>
+            <input id="ticketSubject" type="text" placeholder="Название проблемы">
+            <textarea id="ticketMessage" rows="3" placeholder="Подробное описание проблемы..."></textarea>
+            <button class="btn" onclick="createTicket()">Создать обращение</button>
+            <div id="ticketStatus" class="status-msg"></div>
+        </div>
+        <div class="card">
+            <h2>Ваши обращения</h2>
+            <p class="muted">Нажмите на карточку обращения, чтобы открыть чат, закрыть или удалить обращение.</p>
+            <div id="myTicketsList" class="grid-2"></div>
+        </div>
+    </section>
+
+    <section id="sec-launcher" class="view-section hidden">
+        <div class="card">
+            <h2>Скачать лаунчер Verstak.ru</h2>
+            <p class="muted">Клиент 1.20.1 Fabric с автоматической установкой модов и синхронизацией вашего скина.</p>
+            <div class="item-box">
+                <h3>VerstakLauncher (Windows x64)</h3>
+                <p class="muted" style="margin:6px 0 14px 0;">Используйте для входа логин или почту и пароль от вашего аккаунта на сайте.</p>
+                <a href="/api/launcher/download" class="btn btn-gold" style="display:inline-block; text-decoration:none;">⬇ Скачать лаунчер</a>
+            </div>
+        </div>
+    </section>
+
+    <section id="sec-shop" class="view-section hidden">
+        <div class="card">
+            <h2>Магазин Verstak.ru</h2>
+            <p class="muted">Выберите категорию товаров для Сезона II.</p>
+            <div class="sub-tabs">
+                <button id="cat-custom" class="sub-tab active" onclick="selectShopCat('custom')">Кастомки</button>
+                <button id="cat-races" class="sub-tab" onclick="selectShopCat('races')">Расы</button>
+                <button id="cat-services" class="sub-tab" onclick="selectShopCat('services')">Услуги</button>
+            </div>
+            <div id="shopGrid" class="grid-3"></div>
+        </div>
+    </section>
+
+    <section id="sec-admin" class="view-section hidden">
+        <div class="card">
+            <h2>Панель администрации</h2>
+            <p class="muted">Проверка анкет игроков, управление тикетами техподдержки, выдача ролей и публикация новостей.</p>
+            <div class="sub-tabs">
+                <button id="adm-tab-apps" class="sub-tab active" onclick="switchAdminSub('apps')">Проверка заявок</button>
+                <button id="adm-tab-tickets" class="sub-tab" onclick="switchAdminSub('tickets')">Тикеты тех. помощи</button>
+                <button id="adm-tab-roles" class="sub-tab" onclick="switchAdminSub('roles')">Роли и Новости</button>
+            </div>
+
+            <div id="adm-sub-apps">
+                <div id="adminAppsList"></div>
+            </div>
+
+            <div id="adm-sub-tickets" class="hidden">
+                <p class="muted">Нажмите на любое обращение игрока, чтобы открыть диалог, закрыть или удалить тикет.</p>
+                <div id="adminTicketsList" class="grid-2"></div>
+            </div>
+
+            <div id="adm-sub-roles" class="hidden">
+                <div class="grid-2">
+                    <div class="item-box" id="creatorRoleBox">
+                        <h3>Управление ролями (Создатель)</h3>
+                        <p class="muted">Выдача ролей Участник, Игрок, Тех. админ или Создатель.</p>
+                        <input id="roleUsername" type="text" placeholder="Никнейм пользователя">
+                        <select id="roleSelect">
+                            <option value="Игрок">Игрок</option>
+                            <option value="Тех. админ">Тех. админ</option>
+                            <option value="Участник">Участник</option>
+                            <option value="Создатель">Создатель</option>
+                        </select>
+                        <button class="btn btn-gold" onclick="assignRole()">Сохранить роль</button>
+                        <div id="roleStatus" class="status-msg"></div>
+                    </div>
+                    <div class="item-box">
+                        <h3>Новости в лаунчер</h3>
+                        <p class="muted">Отображаются в лаунчере во вкладке «Новости с сайта».</p>
+                        <input id="newsTitle" type="text" placeholder="Заголовок новости">
+                        <textarea id="newsBody" rows="3" placeholder="Текст новости..."></textarea>
+                        <button class="btn" onclick="publishNews()">Опубликовать новость</button>
+                        <div id="newsStatus" class="status-msg"></div>
+                        <div id="adminNewsList" style="margin-top:14px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<div id="threadModal" class="modal-backdrop hidden" onclick="if(event.target===this) closeModal()">
+    <div class="modal-box">
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; margin-bottom:12px;">
+            <div>
+                <h2 id="modalTitle" style="margin-bottom:4px;"></h2>
+                <span id="modalMeta" class="season-pill"></span>
+            </div>
+            <button class="btn btn-ghost btn-sm" onclick="closeModal()">✕ Закрыть окно</button>
+        </div>
+        <div id="modalBodyText" class="item-box" style="white-space:pre-line; font-size:14px;"></div>
+        <div id="modalControlActions" style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;"></div>
+        <h3 style="margin:14px 0 10px 0;">Сообщения</h3>
+        <div id="modalMessagesList"></div>
+        <div id="modalReplyRow" style="display:flex; gap:10px; margin-top:12px;">
+            <input id="modalReplyInput" type="text" placeholder="Написать сообщение..." style="margin:0;">
+            <button class="btn" onclick="sendModalReply()">Отправить</button>
+        </div>
+    </div>
+</div>
+
+<script src="/static/scene3d.js"></script>
+<script>
+    let currentUser = null;
+    let token = localStorage.getItem('verstak_token') || '';
+    let activeSection = 'login';
+    let modalContext = null;
+
+    const SHOP_DATA = {
+        custom: [
+            { title: 'Кастомная раса', desc: 'Уникальная раса с индивидуальными характеристиками и веткой навыков под ваш лор.', price: 'Оформление через тех. помощь' },
+            { title: 'Кастомный класс', desc: 'Собственный боевой или ремесленный архетип с уникальными способностями.', price: 'Оформление через тех. помощь' },
+            { title: 'Кастомное оружие', desc: 'Именное оружие с уникальной 3D-моделью и эффектами для вашего персонажа.', price: 'Оформление через тех. помощь' }
+        ],
+        races: [
+            { title: 'Раса: Дитя Разлома', desc: 'Существо, рождённое на границе сломанной симуляции и открытого космоса.', price: 'Доступно в Сезоне II' },
+            { title: 'Раса: Страж Руин', desc: 'Древний обитатель жарких пустошей, устойчивый к огню и тяжёлым условиям.', price: 'Доступно в Сезоне II' },
+            { title: 'Раса: Звёздный Скиталец', desc: 'Путник из дальних уголков вселенной с повышенной мобильностью.', price: 'Доступно в Сезоне II' }
+        ],
+        services: [
+            { title: 'Статус VIP', desc: 'Косметический префикс в чате, приоритетный вход и бонусы личного кабинета.', price: 'Скоро на сайте' },
+            { title: 'Кастомный плащ', desc: 'Отображение вашего личного плаща в лаунчере и клиенте 1.20.1 Fabric.', price: 'Скоро на сайте' },
+            { title: 'Смена никнейма', desc: 'Перенос профиля, скина и прогресса на новое игровое имя.', price: 'По запросу' }
+        ]
+    };
+
+    function isAdmin() {
+        return currentUser && (currentUser.role === 'Создатель' || currentUser.role === 'Тех. админ');
+    }
+
+    function isCreator() {
+        return currentUser && currentUser.role === 'Создатель';
+    }
+
+    function isPlayerOrHigher() {
+        return currentUser && (currentUser.role === 'Игрок' || isAdmin());
+    }
+
+    function roleBadgeClass(role) {
+        if (role === 'Создатель') return 'role-tag role-creator';
+        if (role === 'Тех. админ') return 'role-tag role-tech';
+        if (role === 'Участник') return 'role-tag role-member';
+        return 'role-tag';
+    }
+
+    function renderNav() {
+        const nav = document.getElementById('mainNav');
+        let items = [];
+
+        if (!currentUser) {
+            items = [
+                { id: 'login', label: 'Вход' },
+                { id: 'members', label: 'Участники' },
+                { id: 'applications', label: 'Заявки' }
+            ];
+        } else if (!isPlayerOrHigher()) {
+            items = [
+                { id: 'members', label: 'Участники' },
+                { id: 'applications', label: 'Заявки' },
+                { id: 'login', label: 'Профиль и Скин' }
+            ];
+        } else {
+            items = [
+                { id: 'forum', label: 'Форум' },
+                { id: 'support', label: 'Тех. помощь' },
+                { id: 'members', label: 'Участники' },
+                { id: 'launcher', label: 'Скачать лаунчер' },
+                { id: 'shop', label: 'Магазин' },
+                { id: 'login', label: 'Профиль и Скин' }
+            ];
+            if (isAdmin()) {
+                items.push({ id: 'admin', label: 'Админ-панель' });
+            }
+        }
+
+        if (!items.some(i => i.id === activeSection)) {
+            activeSection = items[0].id;
+        }
+
+        nav.innerHTML = items.map(i =>
+            `<button class="nav-btn ${activeSection === i.id ? 'active' : ''}" onclick="openSection('${i.id}')">${i.label}</button>`
+        ).join('');
+    }
+
+    function openSection(id) {
+        activeSection = id;
+        document.querySelectorAll('.view-section').forEach(el => el.classList.add('hidden'));
+        const target = document.getElementById('sec-' + id);
+        if (target) target.classList.remove('hidden');
+        renderNav();
+
+        if (id === 'members') loadMembers();
+        if (id === 'applications') loadApplications();
+        if (id === 'forum') loadForum();
+        if (id === 'support') loadMyTickets();
+        if (id === 'shop') selectShopCat('custom');
+        if (id === 'admin') {
+            document.getElementById('creatorRoleBox').style.display = isCreator() ? 'block' : 'none';
+            switchAdminSub('apps');
+        }
+    }
+
+    function updateUserUI() {
+        const heroBox = document.getElementById('heroUserBox');
+        if (!currentUser) {
+            heroBox.innerHTML = `<button class="btn btn-gold" onclick="openSection('applications')">Подать заявку в Сезон II</button>`;
+            document.getElementById('loginFormCard').classList.remove('hidden');
+            document.getElementById('skinGuestNotice').classList.remove('hidden');
+            document.getElementById('skinUploadBox').classList.add('hidden');
+        } else {
+            heroBox.innerHTML = `
+                <div style="background: rgba(6,10,20,0.88); border: 1px solid var(--border-rift); padding: 12px 18px; border-radius: 14px; display:flex; align-items:center; gap:14px;">
+                    <div>
+                        <div style="font-weight:700; font-size:15px;">${currentUser.username}</div>
+                        <span class="${roleBadgeClass(currentUser.role)}">${currentUser.role}</span>
+                    </div>
+                    <button class="btn btn-danger btn-sm" onclick="logout()">Выйти</button>
+                </div>
+            `;
+            document.getElementById('loginFormCard').classList.add('hidden');
+            document.getElementById('skinGuestNotice').classList.add('hidden');
+            document.getElementById('skinUploadBox').classList.remove('hidden');
+        }
+        renderNav();
+        openSection(activeSection);
+    }
+
+    async function doLogin() {
+        const res = await fetch('/api/site/login', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                username: document.getElementById('logUser').value,
+                password: document.getElementById('logPass').value
+            })
+        });
+        const data = await res.json();
+        const st = document.getElementById('loginStatus');
+        if (!res.ok) {
+            st.style.color = 'var(--danger)';
+            st.textContent = data.detail || 'Ошибка входа';
+            return;
+        }
+        token = data.token;
+        localStorage.setItem('verstak_token', token);
+        currentUser = data;
+        activeSection = isPlayerOrHigher() ? 'forum' : 'applications';
+        updateUserUI();
+    }
+
+    async function fetchMe() {
+        if (!token) {
+            updateUserUI();
+            return;
+        }
+        const res = await fetch('/api/me', { headers: { 'Authorization': 'Bearer ' + token } });
+        if (res.ok) {
+            currentUser = await res.json();
+        } else {
+            token = '';
+            localStorage.removeItem('verstak_token');
+            currentUser = null;
+        }
+        updateUserUI();
+    }
+
+    function logout() {
+        token = '';
+        currentUser = null;
+        localStorage.removeItem('verstak_token');
+        activeSection = 'login';
+        updateUserUI();
+    }
+
+    async function uploadSkin() {
+        const fileInput = document.getElementById('skinFile');
+        const st = document.getElementById('skinStatus');
+        if (!fileInput.files.length) {
+            st.style.color = 'var(--danger)';
+            st.textContent = 'Выберите файл .png';
+            return;
+        }
+        const fd = new FormData();
+        fd.append('file', fileInput.files[0]);
+        const res = await fetch('/api/skin/upload', {
+            method: 'POST',
+            headers: { 'Authorization': 'Bearer ' + token },
+            body: fd
+        });
+        const data = await res.json();
+        if (res.ok) {
+            st.style.color = 'var(--success)';
+            st.textContent = '✔ Скин сохранён на сервере! Перезапустите лаунчер или нажмите в нём «Обновить скин с сайта».';
+        } else {
+            st.style.color = 'var(--danger)';
+            st.textContent = data.detail || 'Ошибка загрузки';
+        }
+    }
+
+    async function loadMembers() {
+        const res = await fetch('/api/members');
+        const list = await res.json();
+        const box = document.getElementById('membersList');
+        if (!list.length) {
+            box.innerHTML = '<p class="muted">Пока нет зарегистрированных участников.</p>';
+            return;
+        }
+        box.innerHTML = list.map(m => `
+            <div class="item-box">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <strong style="font-size:15px;">${m.username}</strong>
+                    <span class="${roleBadgeClass(m.role)}">${m.role}</span>
+                </div>
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+                    <span class="muted" style="margin:0; font-size:12px;">Регистрация: ${m.created_at}</span>
+                    ${isCreator() && m.username.toLowerCase() !== 'nikitanso' ? `<button class="btn btn-danger btn-sm" onclick="deleteMember('${m.username}')">Удалить</button>` : ''}
+                </div>
+            </div>
+        `).join('');
+    }
+
+    async function deleteMember(username) {
+        const res = await fetch(`/api/members/${encodeURIComponent(username)}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (res.ok) loadMembers();
+    }
+
+    async function submitApplicationRegister() {
+        const st = document.getElementById('appStatus');
+        const res = await fetch('/api/applications/apply', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                username: document.getElementById('regUser').value,
+                email: document.getElementById('regEmail').value,
+                password: document.getElementById('regPass').value,
+                age: document.getElementById('appAge').value,
+                discord: document.getElementById('appDiscord').value,
+                rp_experience: document.getElementById('appExp').value,
+                character_story: document.getElementById('appStory').value
+            })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+            st.style.color = 'var(--danger)';
+            st.textContent = data.detail || 'Ошибка отправки заявки';
+            return;
+        }
+        token = data.token;
+        localStorage.setItem('verstak_token', token);
+        st.style.color = 'var(--success)';
+        st.textContent = '✔ Аккаунт создан, анкета отправлена!';
+        await fetchMe();
+    }
+
+    async function loadApplications() {
+        const myCard = document.getElementById('myAppsCard');
+        const applyCard = document.getElementById('applyRegisterCard');
+        if (!currentUser) {
+            applyCard.classList.remove('hidden');
+            myCard.classList.add('hidden');
+            return;
+        }
+        applyCard.classList.add('hidden');
+        myCard.classList.remove('hidden');
+
+        const res = await fetch('/api/applications', { headers: { 'Authorization': 'Bearer ' + token } });
+        const list = await res.json();
+        document.getElementById('myApplicationsList').innerHTML = list.map(a => `
+            <div class="item-box">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <strong>Анкета игрока ${a.username} (${a.age} лет)</strong>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <span class="season-pill">${a.status}</span>
+                        <button class="btn btn-danger btn-sm" onclick="deleteApplication(${a.id}, false)">Удалить</button>
+                    </div>
+                </div>
+                <p class="muted" style="margin-bottom:6px;">Связь: ${a.discord} • Опыт: ${a.rp_experience}</p>
+                <p style="font-size:13.5px;">${a.character_story}</p>
+                ${a.admin_comment ? `<p style="color:var(--gold); font-size:13px; margin-top:8px;">Комментарий администрации: ${a.admin_comment}</p>` : ''}
+            </div>
+        `).join('') || '<p class="muted">Заявок не найдено.</p>';
+    }
+
+    async function deleteApplication(appId, isAdminView) {
+        const res = await fetch(`/api/applications/${appId}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (res.ok) {
+            if (isAdminView) loadAdminApps();
+            else loadApplications();
+        }
+    }
+
+    function switchAdminSub(tab) {
+        ['apps', 'tickets', 'roles'].forEach(t => {
+            document.getElementById('adm-tab-' + t).classList.toggle('active', t === tab);
+            document.getElementById('adm-sub-' + t).classList.toggle('hidden', t !== tab);
+        });
+        if (tab === 'apps') loadAdminApps();
+        if (tab === 'tickets') loadAdminTickets();
+        if (tab === 'roles') loadAdminNews();
+    }
+
+    async function loadAdminApps() {
+        const res = await fetch('/api/applications', { headers: { 'Authorization': 'Bearer ' + token } });
+        if (!res.ok) return;
+        const list = await res.json();
+        document.getElementById('adminAppsList').innerHTML = list.map(a => `
+            <div class="item-box">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <strong>${a.username} (${a.age} лет) • Связь: ${a.discord}</strong>
+                    <div style="display:flex; gap:8px; align-items:center;">
+                        <span class="season-pill">${a.status}</span>
+                        <button class="btn btn-danger btn-sm" onclick="deleteApplication(${a.id}, true)">Удалить</button>
+                    </div>
+                </div>
+                <p class="muted" style="margin-bottom:6px;">Опыт: ${a.rp_experience}</p>
+                <p style="font-size:13.5px; margin-bottom:10px;">${a.character_story}</p>
+                ${a.status === 'На рассмотрении' ? `
+                    <div style="display:flex; gap:8px;">
+                        <input id="comm-${a.id}" type="text" placeholder="Комментарий игроку (необязательно)" style="margin:0;">
+                        <button class="btn btn-sm" onclick="reviewApp(${a.id}, 'approve')">Одобрить (Выдать Игрока)</button>
+                        <button class="btn btn-danger btn-sm" onclick="reviewApp(${a.id}, 'reject')">Отклонить</button>
+                    </div>
+                ` : ''}
+            </div>
+        `).join('') || '<p class="muted">Новых анкет нет.</p>';
+    }
+
+    async function reviewApp(id, decision) {
+        const comment = document.getElementById('comm-' + id)?.value || '';
+        await fetch('/api/applications/review', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ application_id: id, decision, comment })
+        });
+        loadAdminApps();
+    }
+
+    let cachedForum = [];
+    async function createForumPost() {
+        await fetch('/api/forum', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({
+                title: document.getElementById('forumTitle').value,
+                body: document.getElementById('forumBody').value
+            })
+        });
+        document.getElementById('forumTitle').value = '';
+        document.getElementById('forumBody').value = '';
+        loadForum();
+    }
+
+    async function loadForum() {
+        const res = await fetch('/api/forum', { headers: { 'Authorization': 'Bearer ' + token } });
+        if (!res.ok) return;
+        cachedForum = await res.json();
+        document.getElementById('forumList').innerHTML = cachedForum.map(p => {
+            const canManage = isAdmin() || (currentUser && p.author.toLowerCase() === currentUser.username.toLowerCase());
+            return `
+                <div class="item-box clickable" onclick="openForumModal(${p.id})">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <h3>${p.title}</h3>
+                        <div style="display:flex; gap:6px; align-items:center;">
+                            <span class="season-pill ${p.status === 'Закрыта' ? 'status-closed' : ''}">${p.status || 'Открыта'}</span>
+                            ${canManage ? `<button class="btn btn-danger btn-sm" style="padding:3px 8px;" onclick="event.stopPropagation(); deleteForumPost(${p.id})">🗑</button>` : ''}
+                        </div>
+                    </div>
+                    <p class="muted" style="margin-bottom:8px;">${p.body.slice(0, 140)}${p.body.length > 140 ? '...' : ''}</p>
+                    <div style="display:flex; justify-content:space-between; align-items:center; font-size:12px;">
+                        <span style="color:var(--rift-cyan);">💬 Ответов: ${p.comments.length} • Открыть</span>
+                        <span class="${roleBadgeClass(p.author_role)}">${p.author}</span>
+                    </div>
+                </div>
+            `;
+        }).join('') || '<p class="muted">Тем на форуме пока нет.</p>';
+    }
+
+    function openForumModal(postId) {
+        const post = cachedForum.find(p => p.id === postId);
+        if (!post) return;
+        modalContext = { type: 'forum', id: postId };
+        const isClosed = post.status === 'Закрыта';
+        const canManage = isAdmin() || (currentUser && post.author.toLowerCase() === currentUser.username.toLowerCase());
+
+        document.getElementById('modalTitle').textContent = post.title;
+        document.getElementById('modalMeta').textContent = `Автор: ${post.author} (${post.author_role}) • ${post.status || 'Открыта'} • ${post.created_at}`;
+        document.getElementById('modalBodyText').textContent = post.body;
+
+        const ctrlBox = document.getElementById('modalControlActions');
+        if (canManage) {
+            ctrlBox.classList.remove('hidden');
+            ctrlBox.innerHTML = `
+                ${!isClosed
+                    ? `<button class="btn btn-gold btn-sm" onclick="toggleForumStatus(${post.id}, 'Закрыта')">🔒 Закрыть тему</button>`
+                    : `<button class="btn btn-sm" onclick="toggleForumStatus(${post.id}, 'Открыта')">🔓 Открыть тему</button>`}
+                <button class="btn btn-danger btn-sm" onclick="deleteForumPost(${post.id})">🗑 Удалить тему</button>
+            `;
+        } else {
+            ctrlBox.classList.add('hidden');
+            ctrlBox.innerHTML = '';
+        }
+
+        document.getElementById('modalMessagesList').innerHTML = post.comments.map(c => {
+            const canDelMsg = isAdmin() || (currentUser && c.author.toLowerCase() === currentUser.username.toLowerCase());
+            return `
+                <div class="chat-bubble ${c.author_role === 'Создатель' || c.author_role === 'Тех. админ' ? 'admin-msg' : ''}">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; font-size:12px;">
+                        <strong>${c.author} <span class="${roleBadgeClass(c.author_role)}">${c.author_role}</span></strong>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <span class="muted">${c.created_at}</span>
+                            ${canDelMsg ? `<button class="btn btn-danger btn-sm" style="padding:2px 7px; font-size:11px;" onclick="deleteForumComment(${post.id}, ${c.id})">✕</button>` : ''}
+                        </div>
+                    </div>
+                    <div style="font-size:13.5px;">${c.message}</div>
+                </div>
+            `;
+        }).join('') || '<p class="muted">Комментариев пока нет.</p>';
+
+        document.getElementById('modalReplyRow').style.display = (isClosed && !isAdmin()) ? 'none' : 'flex';
+        document.getElementById('threadModal').classList.remove('hidden');
+    }
+
+    async function toggleForumStatus(postId, status) {
+        const res = await fetch(`/api/forum/${postId}/status`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ status })
+        });
+        if (res.ok) {
+            await loadForum();
+            openForumModal(postId);
+        }
+    }
+
+    async function deleteForumPost(postId) {
+        const res = await fetch(`/api/forum/${postId}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (res.ok) {
+            closeModal();
+            await loadForum();
+        }
+    }
+
+    async function deleteForumComment(postId, commentId) {
+        const res = await fetch(`/api/forum/comment/${commentId}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (res.ok) {
+            await loadForum();
+            openForumModal(postId);
+        }
+    }
+
+    let cachedTickets = [];
+    async function createTicket() {
+        const st = document.getElementById('ticketStatus');
+        const res = await fetch('/api/tickets', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({
+                subject: document.getElementById('ticketSubject').value,
+                message: document.getElementById('ticketMessage').value
+            })
+        });
+        if (res.ok) {
+            document.getElementById('ticketSubject').value = '';
+            document.getElementById('ticketMessage').value = '';
+            st.style.color = 'var(--success)';
+            st.textContent = '✔ Обращение создано!';
+            loadMyTickets();
+        }
+    }
+
+    async function loadMyTickets() {
+        const res = await fetch('/api/tickets', { headers: { 'Authorization': 'Bearer ' + token } });
+        if (!res.ok) return;
+        cachedTickets = await res.json();
+        document.getElementById('myTicketsList').innerHTML = renderTicketCards(cachedTickets);
+    }
+
+    async function loadAdminTickets() {
+        const res = await fetch('/api/tickets', { headers: { 'Authorization': 'Bearer ' + token } });
+        if (!res.ok) return;
+        cachedTickets = await res.json();
+        document.getElementById('adminTicketsList').innerHTML = renderTicketCards(cachedTickets);
+    }
+
+    function renderTicketCards(list) {
+        if (!list.length) return '<p class="muted">Обращений пока нет.</p>';
+        return list.map(t => {
+            const canManage = isAdmin() || (currentUser && t.username.toLowerCase() === currentUser.username.toLowerCase());
+            return `
+                <div class="item-box clickable" onclick="openTicketModal(${t.id})">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <h3>#${t.id} ${t.subject}</h3>
+                        <div style="display:flex; gap:6px; align-items:center;">
+                            <span class="season-pill ${t.status === 'Закрыт' ? 'status-closed' : ''}">${t.status}</span>
+                            ${canManage ? `<button class="btn btn-danger btn-sm" style="padding:3px 8px;" onclick="event.stopPropagation(); deleteTicket(${t.id})">🗑</button>` : ''}
+                        </div>
+                    </div>
+                    <p class="muted" style="margin-bottom:8px;">${t.message.slice(0, 120)}${t.message.length > 120 ? '...' : ''}</p>
+                    <div style="font-size:12px; color:var(--gold);">Автор: ${t.username} • Сообщений: ${t.messages.length}</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    function openTicketModal(ticketId) {
+        const t = cachedTickets.find(x => x.id === ticketId);
+        if (!t) return;
+        modalContext = { type: 'ticket', id: ticketId };
+        const isClosed = t.status === 'Закрыт';
+        const canManage = isAdmin() || (currentUser && t.username.toLowerCase() === currentUser.username.toLowerCase());
+
+        document.getElementById('modalTitle').textContent = `#${t.id} ${t.subject}`;
+        document.getElementById('modalMeta').textContent = `Автор: ${t.username} • Статус: ${t.status} • ${t.created_at}`;
+        document.getElementById('modalBodyText').textContent = t.message;
+
+        const ctrlBox = document.getElementById('modalControlActions');
+        if (canManage) {
+            ctrlBox.classList.remove('hidden');
+            ctrlBox.innerHTML = `
+                ${!isClosed
+                    ? `<button class="btn btn-gold btn-sm" onclick="toggleTicketStatus(${t.id}, 'Закрыт')">🔒 Закрыть тикет</button>`
+                    : `<button class="btn btn-sm" onclick="toggleTicketStatus(${t.id}, 'Открыт')">🔓 Открыть тикет заново</button>`}
+                <button class="btn btn-danger btn-sm" onclick="deleteTicket(${t.id})">🗑 Удалить тикет</button>
+            `;
+        } else {
+            ctrlBox.classList.add('hidden');
+            ctrlBox.innerHTML = '';
+        }
+
+        document.getElementById('modalMessagesList').innerHTML = t.messages.map(m => {
+            const canDelMsg = isAdmin() || (currentUser && m.author.toLowerCase() === currentUser.username.toLowerCase());
+            return `
+                <div class="chat-bubble ${m.author_role === 'Создатель' || m.author_role === 'Тех. админ' ? 'admin-msg' : ''}">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; font-size:12px;">
+                        <strong>${m.author} <span class="${roleBadgeClass(m.author_role)}">${m.author_role}</span></strong>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <span class="muted">${m.created_at}</span>
+                            ${canDelMsg ? `<button class="btn btn-danger btn-sm" style="padding:2px 7px; font-size:11px;" onclick="deleteTicketMsg(${t.id}, ${m.id})">✕</button>` : ''}
+                        </div>
+                    </div>
+                    <div style="font-size:13.5px;">${m.message}</div>
+                </div>
+            `;
+        }).join('');
+
+        document.getElementById('modalReplyRow').style.display = (isClosed && !isAdmin()) ? 'none' : 'flex';
+        document.getElementById('threadModal').classList.remove('hidden');
+    }
+
+    async function toggleTicketStatus(ticketId, status) {
+        const res = await fetch(`/api/tickets/${ticketId}/status`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({ status })
+        });
+        if (res.ok) {
+            if (activeSection === 'admin') await loadAdminTickets();
+            else await loadMyTickets();
+            openTicketModal(ticketId);
+        }
+    }
+
+    async function deleteTicket(ticketId) {
+        const res = await fetch(`/api/tickets/${ticketId}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (res.ok) {
+            closeModal();
+            if (activeSection === 'admin') await loadAdminTickets();
+            else await loadMyTickets();
+        }
+    }
+
+    async function deleteTicketMsg(ticketId, msgId) {
+        const res = await fetch(`/api/tickets/message/${msgId}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        if (res.ok) {
+            if (activeSection === 'admin') await loadAdminTickets();
+            else await loadMyTickets();
+            openTicketModal(ticketId);
+        }
+    }
+
+    async function sendModalReply() {
+        const input = document.getElementById('modalReplyInput');
+        const text = input.value.trim();
+        if (!text || !modalContext) return;
+        input.value = '';
+
+        if (modalContext.type === 'forum') {
+            await fetch(`/api/forum/${modalContext.id}/comment`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify({ message: text })
+            });
+            await loadForum();
+            openForumModal(modalContext.id);
+        } else {
+            await fetch(`/api/tickets/${modalContext.id}/message`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+                body: JSON.stringify({ message: text })
+            });
+            if (activeSection === 'admin') {
+                await loadAdminTickets();
+            } else {
+                await loadMyTickets();
+            }
+            openTicketModal(modalContext.id);
+        }
+    }
+
+    function closeModal() {
+        document.getElementById('threadModal').classList.add('hidden');
+        modalContext = null;
+    }
+
+    function selectShopCat(cat) {
+        ['custom', 'races', 'services'].forEach(c => {
+            document.getElementById('cat-' + c).classList.toggle('active', c === cat);
+        });
+        const items = SHOP_DATA[cat] || [];
+        document.getElementById('shopGrid').innerHTML = items.map(i => `
+            <div class="item-box" style="display:flex; flex-direction:column; justify-content:space-between;">
+                <div>
+                    <h3 style="color:var(--gold);">${i.title}</h3>
+                    <p class="muted" style="margin-top:8px;">${i.desc}</p>
+                </div>
+                <button class="btn btn-gold btn-sm" style="width:100%;" onclick="openSection('support')">${i.price}</button>
+            </div>
+        `).join('');
+    }
+
+    async function assignRole() {
+        const st = document.getElementById('roleStatus');
+        const res = await fetch('/api/admin/role', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({
+                username: document.getElementById('roleUsername').value,
+                role: document.getElementById('roleSelect').value
+            })
+        });
+        const data = await res.json();
+        st.style.color = res.ok ? 'var(--success)' : 'var(--danger)';
+        st.textContent = res.ok ? '✔ Роль назначена' : (data.detail || 'Ошибка');
+    }
+
+    async function publishNews() {
+        const st = document.getElementById('newsStatus');
+        const res = await fetch('/api/news', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + token },
+            body: JSON.stringify({
+                title: document.getElementById('newsTitle').value,
+                body: document.getElementById('newsBody').value
+            })
+        });
+        st.style.color = res.ok ? 'var(--success)' : 'var(--danger)';
+        st.textContent = res.ok ? '✔ Новость опубликована' : 'Ошибка публикации';
+        if (res.ok) loadAdminNews();
+    }
+
+    async function loadAdminNews() {
+        const res = await fetch('/api/news');
+        const list = await res.json();
+        document.getElementById('adminNewsList').innerHTML = list.map(n => `
+            <div style="display:flex; justify-content:space-between; align-items:center; padding:8px; border-top:1px solid rgba(255,255,255,0.08);">
+                <span style="font-size:12.5px;">${n.title} (${n.date})</span>
+                <button class="btn btn-danger btn-sm" onclick="deleteNews(${n.id})">Удалить</button>
+            </div>
+        `).join('');
+    }
+
+    async function deleteNews(id) {
+        await fetch(`/api/news/${id}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': 'Bearer ' + token }
+        });
+        loadAdminNews();
+    }
+
+    fetchMe();
+</script>
+</body>
+</html>
